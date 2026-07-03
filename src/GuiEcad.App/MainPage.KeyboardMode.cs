@@ -53,7 +53,7 @@ public sealed partial class MainPage : Page
         int row = Math.Max(0, _focusCell.Row + dRow);
         int col = Math.Clamp(_focusCell.Column + dCol, 0, Math.Max(0, _sheet.Grid.Columns - 1));
         _focusCell = new GridPos(row, col);
-        StatusPos.Text = $"行: {row + 1}  列: {col + 1}";
+        UpdateStatusPos(_focusCell);
         Canvas.Invalidate();
     }
 

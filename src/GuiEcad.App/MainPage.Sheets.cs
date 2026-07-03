@@ -97,7 +97,9 @@ public sealed partial class MainPage : Page
         if (_editingRungComment != null) CommitRungComment(accept: true);
         SaveViewState(_sheet);
         _sheet = sheet;
+        UpdateStatusExtras();
         RestoreViewState(_sheet);
+        UpdateStatusPos(_hoverCell);
         _drcHighlightRow = -1;
         _selected = null;
         _selectedConnector = null;
@@ -128,6 +130,7 @@ public sealed partial class MainPage : Page
         SaveViewState(_sheet);
         _sheet = sheet;
         RestoreViewState(_sheet);
+        UpdateStatusPos(_hoverCell);
         ClearSelection();
         _moving = null;
         if (_testMode) _testSession = GetOrCreateTestSession(_sheet);
@@ -151,6 +154,7 @@ public sealed partial class MainPage : Page
         _sheetViewStates.Remove(sheet);
         _sheet = _document.Sheets[Math.Clamp(idx, 0, _document.Sheets.Count - 1)];
         RestoreViewState(_sheet);
+        UpdateStatusPos(_hoverCell);
         ClearSelection();
         _moving = null;
         if (_testMode) _testSession = GetOrCreateTestSession(_sheet);

@@ -421,7 +421,7 @@ public sealed partial class MainPage
 
         var (sxMm, syMm) = ToWorld(pos);
         int sRow = _geo.RowAt(syMm), sCol = _geo.ColAt(sxMm);
-        StatusPos.Text = $"行: {Math.Max(sRow + 1, 1)}  列: {Math.Max(sCol + 1, 1)}";
+        UpdateStatusPos(new GridPos(Math.Max(sRow, 0), Math.Max(sCol, 0)));
         if (sRow >= 0 && sCol >= 0) _hoverCell = new GridPos(sRow, sCol);   // ペースト基準に使用
         // 記号配置ツール選択中はマウス追従の配置プレビューを再描画する。
         if (!_testMode && _tool.Mode == ToolMode.PlaceElement) Canvas.Invalidate();

@@ -476,6 +476,14 @@ public sealed partial class MainPage : Page
         UpdateStatusExtras();
     }
 
+    // ステータスバーの「行:列」表示を cell から更新する。未定義(負値、シート未ホバー)なら「行: -  列: -」とする。
+    private void UpdateStatusPos(GridPos cell)
+    {
+        StatusPos.Text = cell.Row >= 0 && cell.Column >= 0
+            ? $"行: {cell.Row + 1}  列: {cell.Column + 1}"
+            : "行: -  列: -";
+    }
+
     private void UpdateStatusExtras()
     {
         int sheetIdx = _document.Sheets.IndexOf(_sheet) + 1;
