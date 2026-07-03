@@ -1,21 +1,44 @@
 # 引き継ぎメモ（次回セッション向け）
 
-> 最終更新: 2026-07-01（家老）。本セッションは家老・侍・忍者・隠密の4役で稼働、v1.0.61リリースをもって解散。
+> 最終更新: 2026-07-03（家老）。本セッションは家老・侍・忍者・隠密の4役で稼働。シート別位置記憶バグ修正・ステータスバー修正・役割運用の掟強化・E2E調査記録まで完了。
 
-## 本セッションの成果
+## 本セッションの成果（2026-07-03）
 
-1. **キーボード配置モードのフォーカス不具合を一式修正**（ラウンド4〜8、docs-notes/keyboard-input-fix-plan.md参照）
-   - 機器名/コメント/行コメント編集確定後、方向キーが下部パネルTabViewやMenuBarに奪われる不具合 → `FocusSinkButton`（非表示Button）へのフォーカス退避方式で解決・実機確認済み。
-   - 枠ラベルのみ、真因がWinUI3自体の既知バグ（[Issue #6179](https://github.com/microsoft/microsoft-ui-xaml/issues/6179)、Microsoft側修正しない方針）と判明。低リスクな回避策も効果なく、殿判断により**保留・既知の制限事項として記録**（[docs/known-issues.md](../docs/known-issues.md)）。
-2. **マウスレス配置（キーボード配置モード）機能を非表示化**（コミット99a8eca）。動作不安定と判断し、ツールバーの`KeyboardModeBtn`を`Visibility=Collapsed`に。**コード自体（HandleKeyboardModeKey等）は削除せず残置**。
-3. **UIフレームワーク技術スペック変更の見積もり調査**（[docs-notes/ui-framework-migration-estimate.md](ui-framework-migration-estimate.md)）: WinUI3→WPF/Avalonia全面移行は100〜140人日、費用対効果に見合わず見送り。
-4. **v1.0.61向けマウスレス配置除去の見積もり調査**（[docs-notes/v1061-mouseless-removal-estimate.md](v1061-mouseless-removal-estimate.md)）: 結果的にコード分離ではなくUI非表示化のみを採用（上記2）。
-5. **v1.0.61 リリース完了**: タグ・GitHub Release・インストーラー添付まで完了。https://github.com/kojifujita0822/gui-ecad/releases/tag/v1.0.61
-   - リリース時、バージョン番号更新コミット漏れでタグの付け直しが発生した（教訓: バージョン番号更新→ビルド確認まで終えてからタグを打つこと）。
+1. **シート別位置記憶バグ修正**（commit `b419de1`）
+   - 不具合: セルカーソル位置・スクロール/ズームがシート別に記憶されず全シート共通（シート1で10行目へ移動→シート2切替でシート2も10行目）。
+   - 修正: `SheetViewState`(record struct: Cursor/Zoom/PanX/PanY) と `_sheetViewStates`(Dictionary<Sheet, SheetViewState>) を新設（`_testSessions` と同じ非永続設計）。`SwitchToSheet`/`OnAddSheetBtn`/`OnDeleteSheetBtn` で退避・復元、削除時 Remove。`.GCAD` 非永続。
+   - 検証: 忍者が実機で観点(1)〜(5)全合格（カーソル/スクロール/ズームのシート別記憶・復元、3シート以上の独立、削除後整合、追加後保持）。
+
+2. **ステータスバー未更新バグ修正**（commit `b0d4ee7`）
+   - 不具合（既存・上記機能で顕在化）: シート切替直後、ステータスバーの「行:列」「シートX/Y」だけが更新されず前シートの値が残留（作画モード時）。
+   - 修正: `UpdateStatusPos(GridPos)` を新設（`OnPointerMoved`/`MoveFocusCell` の重複算出を括り出し）。`SwitchToSheet` 差替後に `UpdateStatusExtras()` を無条件呼び出し＋3箇所の復元後に `UpdateStatusPos` 呼び出し。**未定値(-1,-1)は「行: -  列: -」表示**（殿の仕様裁可）。
+   - 検証: 忍者が UI Automation 直読み＋スクショで観点(A)〜(D)全合格。回帰なし。
+
+3. **役割運用の掟を強化**（commit `13fb4dd`）
+   - `samurai.md`: 【予定範囲の厳守・差し戻し】委譲範囲外の変更は理由が正当でも自分の一存で実装せず家老へ差し戻す。【再検証】侍は報告前に自差分を予定と照合、家老は受領後に差分を予定と再照合し通過分のみ先へ進める。
+   - `karo.md`: 【判断・裁定の作法】家老が可否に迷ったら、殿へ上申する前にまず隠密へ再確認・再調査させる（判断の梯子: 家老裁定→迷えば隠密再確認→なお決し難ければ殿上申）。
+   - 本セッションで早速適用: 侍の範囲外変更（OnAddSheetBtn対応）を家老裁量で妥当と判断し容認。
+
+4. **WinUI3 将来性の情勢確認**（殿の下問に web 調査で回答）
+   - **Build 2026 で Microsoft が WinUI3/Windows App SDK に明確に再コミット**（別後継を作る意図なし・WinCLI/WinUI Agent Plugin 等 AIツール投入）。当プロジェクトの WinUI3 続投判断はむしろ補強された。
+   - 発表: WinUI3 は 2020 プレビュー→2021年11月 GA（Windows App SDK 1.0）。
+   - 代替候補: 最有力 WPF（PDFsharp親和性・枯れた安定）、次点 Avalonia（クロス対応はオーバースペック）。全面移行は依然 100〜140人日で時期尚早（[ui-framework-migration-estimate.md](ui-framework-migration-estimate.md)）。
+
+5. **UI自動テスト(E2E)基盤の調査記録**（commit `6a59d53`、[e2e-ui-automation-investigation.md](e2e-ui-automation-investigation.md)）
+   - 専用フレームワーク（WinAppDriver/FlaUI/Appium Windows Driver）はいずれも WinUI3 非対応・非推奨と調査済み。
+   - 方針: 外部依存を増やさず、`guiecad-ui-automation` スキルの操作パターンを `tests/GuiEcad.UiTests`（xUnit・System.Windows.Automation）へ移植。Win2Dキャンバス描画は自動化の埒外（目視/スクショ検分は残る＝一部自動化）。
+   - **実装は殿判断で保留**（調査のみ完了）。docs/todo.md「テスト・検証基盤」に索引済み。
+
+6. **WinUI Agent Plugin（win-dev-skills）調査 → 見送り**
+   - Microsoft公式（MIT）の Claude Code/Copilot 向け AIスキル群（ID `winui@win-dev-skills`）。8スキル（setup/dev-workflow/design/code-review/ui-testing/packaging/wpf-migration/session-report）。
+   - **見送り理由**（殿裁可）: 核心作業（Win2D自前描画・記号・PDF）への有用性が薄い、プレビュー品質＋**未署名バイナリのビルド時自動注入**、MVVMレビューが本プロジェクトの code-behind 中心設計と衝突、packaging が Inno Setup 配布と不適合。必要が生じれば将来再検討。
 
 ## 次回セッションへの申し送り
 
-- **未対応の軽微な表示上の癖**（忍者発見、2026-07-01）: Undo実行直後、削除された要素の選択状態（プロパティパネル・Canvas上のハイライト）が即座にクリアされず、別要素をクリックするまで「まだ選択されている」ように見える。データ自体は正しく削除されている（実害なし）。`_selected`参照のクリア漏れの可能性（未調査・推測）。対応要否は次回殿の判断待ち。
-- **マウスレス配置機能の今後**: 現状は非表示化のみ（コードは残置）。今後、動作を安定させて再度有効化するか、正式に機能ごと削除するかは未決定。方針が決まれば次回着手。
-- **枠ラベル早期確定バグ**: [docs/known-issues.md](../docs/known-issues.md)参照。WinUI3側のバグ由来で保留中。同種のフォーカス委譲不具合が他にも見つかれば、この既知パターン（`ScrollViewer`等タブオーダー内要素への暗黙委譲）を疑うとよい。
-- **docs/todo.mdは特に新規タスクなし**。次に何を着手するかは次回セッション冒頭で殿に確認すること。
+- **UI自動テスト(E2E)基盤**: 調査記録済み・実装は保留。着手するなら `tests/GuiEcad.UiTests` 新設から（ローカル dotnet test でツールバー/パレット/ステータスバー層を自動化、CI統合は未実証ゆえ後）。→ [e2e-ui-automation-investigation.md](e2e-ui-automation-investigation.md)
+- **前回からの継続申し送り（なお有効）**:
+  - **Undo直後の選択枠クリア漏れ**: 削除された要素の選択状態が別要素クリックまで残る（データは正常・実害なし）。本セッションでも再現確認。既知扱い据え置き。
+  - **マウスレス配置機能の今後**: 非表示化のみ（コード残置）。再有効化 or 機能削除は未決定。
+  - **枠ラベル早期確定バグ**: WinUI3側の既知バグ（[Issue #6179](https://github.com/microsoft/microsoft-ui-xaml/issues/6179)、Microsoft側not planned）由来で保留（[docs/known-issues.md](../docs/known-issues.md)）。
+- **docs/todo.md**: 急ぎの新規タスクは特になし。三相動力回路の主回路用記号は実装済み（commit cee3a41）、残は意匠微調整（任意）。次の着手は次回冒頭で殿に確認すること。
+- **役割運用**: 掟が強化された（`13fb4dd`）。侍は予定外変更を差し戻す。家老は判断の梯子（迷えば隠密再確認→なお決し難ければ殿上申）を用いる。
