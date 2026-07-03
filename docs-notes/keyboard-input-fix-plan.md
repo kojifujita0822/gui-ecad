@@ -521,3 +521,32 @@ private void RefreshPropertiesPanel()
 ---
 
 **【2026-07-01 殿判断・確定】本件（枠ラベル早期確定バグ、WinUI3既知バグ Issue #6179 由来）は今回保留とし、既知の制限事項として記録するに留める。** 案1（`FocusSinkButton.IsHitTestVisible`変更）以降の追加対応（案2のデバウンス処理等）は実施しない。実用上の影響（枠をダブルクリック編集した直後に別操作を挟んだ場合にまれに空ラベルのまま確定される）は限定的と判断し、修正コストと発生頻度のバランスから見送りとした。既知の制限事項として`docs/todo.md`にも記録する。
+
+---
+
+## ラウンド9（2026-07-03・LosingFocus割り込み案を実機検証→新たな副作用のため再保留）
+
+> 隠密起案（`RootGrid.LosingFocus`＋`TryCancel()`/`TrySetNewFocusedElement()`で#6179の暗黙移動を「起きる瞬間に阻止する」新方式）。ラウンド1〜8で未検討だった方式のため、殿の承認を得て段階A（診断ログ）→段階B（本番ハンドラ）まで実機検証した。結論として**新たな副作用が判明し再度保留**とした。
+
+### 段階A（診断ログ）の実機検証結果
+
+- **`RootGrid.LosingFocus`は#6179の暗黙移動でも実際に発火することを確認**（起案時点の最重要・未確定事項が解消）。枠ラベルバグ（`old=FrameLabelBox new=ScrollViewer`）・キーボードモードの矢印キー奪取バグ（ラウンド4で報告済み、`old=DeviceNameBox new=TabViewItem`）の両方をログで実地確認できた。
+- **ただし`InputDevice`は起案時の想定（暗黙移動なら`None`）に反し、`Mouse`/`Keyboard`として記録された。** 起案時のコード案（`e.InputDevice == FocusInputDeviceKind.None`でガード）ではどちらのバグケースも一切捕捉できないことが判明。ガード条件を「移動元が編集用コントロール（`FrameLabelBox`/`DeviceNameBox`/`CommentBox`/`RungCommentBox`）かつ移動先が`TabView`/`TabViewItem`/`ScrollViewer`/`MenuBar`/`MenuBarItem`」に変更して段階Bへ進んだ。
+- 検証時、ログ出力先パス特定に手間取った。原因は環境要因（OneDriveによる「ドキュメント」フォルダのリダイレクト、`Environment.SpecialFolder.MyDocuments`が`%USERPROFILE%\Documents`ではなく`%USERPROFILE%\OneDrive\ドキュメント`を返す）。今後同種の調査ログを仕込む際は、実機の実際のドキュメントフォルダパスを事前に確認するか、ログパスを起動時ログに出力して照合するとよい（今回は後者で解決）。
+
+### 段階B（本番ハンドラ）の実機検証結果・新たな副作用の発見
+
+初版は起案コードに倣い`TrySetNewFocusedElement(FocusSinkButton)`を優先したが、**「移動"先"を差し替えるだけで、移動元（`FrameLabelBox`等）は結局フォーカスを失いLostFocusが発火する」ため、早期確定バグ自体は解消しなかった**（`CommitFrameLabel`が変わらず呼ばれる）。優先順位を`TryCancel()`（移動そのものを止める）→失敗時のみ`TrySetNewFocusedElement`のフォールバック、に変更して再検証。
+
+再検証の結果、**`TryCancel()`は戻り値上は`cancelled=true`を返すにもかかわらず、直後にフレームワークが別の経路でフォーカス移動を強行してしまう**ことをログで確認した:
+```
+[Intercept] old=DeviceNameBox originalNew=TabViewItem cancelled=True redirected=False
+[LosingFocus] old=DeviceNameBox new=FocusSinkButton editingElement=False   ← 直後に別のLosingFocusが発火し、結局フォーカスを失っている
+```
+1回目の配置サイクル（配置→機器名入力→Enter確定）は動作するように見えたが、**2回目以降のEnterキー配置が機能しなくなる**という新規の重大な副作用が実機で確認された。これはmdファイル起案時点で懸念事項として明記されていた「フレームワークが再度移動を仕掛けてフォーカスループにならないか」がそのまま現実化したもの。
+
+### 最終判断
+
+起案時点で「段階Aで`LosingFocus`が発火しない／`TryCancel`が効かないと判明した場合は、本方式を破棄し保留状態へ戻す（追加の対症療法は行わない）」という条件を事前合意していた。今回`TryCancel`/`TrySetNewFocusedElement`いずれも「見た目上は成功するが実際には移動を止められず、新たな副作用を生む」という、条件に該当する結果となったため、**本方式（LosingFocus割り込み）は破棄し再度保留とする**。関連する変更（`RootGrid.LosingFocus`ハンドラ、診断ログ機構）はすべて削除し、キーボード配置モードのUI入り口（`KeyboardModeBtn`等）も再度`Visibility="Collapsed"`に戻した。追加の対症療法（Commit系メソッドへのデバウンス導入等）は行わない。
+
+**得られた知見**: `LosingFocus`イベント自体は発火するため「イベントを検知できるか」というラウンド8までの不確実性は解消できたが、「検知した移動を実際にキャンセル・差し替えできるか」という制御性の面で、このアプリの複雑なフォーカス構成（多数のTextBox・TabView等が入り組む）とは相性が悪いことが分かった。今後同種の対策を再検討する場合は、`LosingFocus`側での介入ではなく、Commit系メソッド側（`ShowXxxEditor`呼び出し直後の短時間はLostFocusを無視するデバウンス、ラウンド5案3・ラウンド8案2）等、移動そのものを止めるのではなく「移動後の確定処理を抑制する」方向性の対症療法を検討する方が、フレームワーク内部の予測不能な再試行に巻き込まれにくいと考えられる。ただしこれも対症療法であり、確実性は保証されない。

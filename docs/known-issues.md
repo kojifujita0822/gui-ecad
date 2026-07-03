@@ -19,4 +19,4 @@
 
 **実用上の影響**: 限定的（ダブルクリックで編集を開始した直後に別操作をしなければ発生しない）。空ラベルのまま確定された場合も、再度ダブルクリックすれば通常通り編集・入力可能。
 
-**詳細調査の経緯**: [docs-notes/keyboard-input-fix-plan.md](../docs-notes/keyboard-input-fix-plan.md) ラウンド4〜8を参照。
+**詳細調査の経緯**: [docs-notes/keyboard-input-fix-plan.md](../docs-notes/keyboard-input-fix-plan.md) ラウンド4〜8を参照。ラウンド9（2026-07-03）で`LosingFocus`割り込み案（`TryCancel`/`TrySetNewFocusedElement`）を実機検証したが、フレームワークが移動を強行し直す新たな副作用（キーボード配置モードの2回目以降のEnter配置が効かなくなる）が判明したため再度保留。
