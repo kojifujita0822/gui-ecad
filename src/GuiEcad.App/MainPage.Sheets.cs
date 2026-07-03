@@ -68,13 +68,36 @@ public sealed partial class MainPage : Page
             SwitchToSheet(sheet);
     }
 
+    // 現在シートのカーソル位置・視界を退避する（シート離脱前に呼ぶ）。
+    private void SaveViewState(Sheet sheet)
+        => _sheetViewStates[sheet] = new SheetViewState(_hoverCell, _viewport.Zoom, _viewport.PanX, _viewport.PanY);
+
+    // 指定シートのカーソル位置・視界を復元する（未記憶なら既定値）。
+    private void RestoreViewState(Sheet sheet)
+    {
+        if (_sheetViewStates.TryGetValue(sheet, out var state))
+        {
+            _hoverCell = state.Cursor;
+            _viewport.Zoom = state.Zoom;
+            _viewport.PanX = state.PanX;
+            _viewport.PanY = state.PanY;
+        }
+        else
+        {
+            _hoverCell = new GridPos(-1, -1);
+            _viewport.Reset();
+        }
+    }
+
     private void SwitchToSheet(Sheet sheet)
     {
         if (ReferenceEquals(sheet, _sheet)) return;
         if (_editingElement != null) CommitDeviceName(accept: true);
         if (_editingComment != null) CommitComment(accept: true);
         if (_editingRungComment != null) CommitRungComment(accept: true);
+        SaveViewState(_sheet);
         _sheet = sheet;
+        RestoreViewState(_sheet);
         _drcHighlightRow = -1;
         _selected = null;
         _selectedConnector = null;
@@ -102,7 +125,9 @@ public sealed partial class MainPage : Page
             Bus = new BusConfig { LeftName = def.LeftName, RightName = def.RightName, PowerLabel = def.PowerLabel },
         };
         _document.Sheets.Add(sheet);
+        SaveViewState(_sheet);
         _sheet = sheet;
+        RestoreViewState(_sheet);
         ClearSelection();
         _moving = null;
         if (_testMode) _testSession = GetOrCreateTestSession(_sheet);
@@ -123,7 +148,9 @@ public sealed partial class MainPage : Page
         _document.Sheets.Remove(sheet);
         _history.RemoveCommandsForSheet(sheet);
         _testSessions.Remove(sheet);
+        _sheetViewStates.Remove(sheet);
         _sheet = _document.Sheets[Math.Clamp(idx, 0, _document.Sheets.Count - 1)];
+        RestoreViewState(_sheet);
         ClearSelection();
         _moving = null;
         if (_testMode) _testSession = GetOrCreateTestSession(_sheet);

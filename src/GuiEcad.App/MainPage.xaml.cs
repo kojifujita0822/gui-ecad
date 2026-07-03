@@ -98,6 +98,10 @@ public sealed partial class MainPage : Page
     // テストモード（_testSession は現在シートのセッション。_testSessions が各シートの状態を保持）
     private TestSession? _testSession;
     private readonly Dictionary<Sheet, TestSession> _testSessions = new();
+
+    // カーソル位置・視界（スクロール/ズーム）をシート別に記憶（.GCAD非永続、閲覧時の一時状態）
+    private readonly record struct SheetViewState(GridPos Cursor, double Zoom, double PanX, double PanY);
+    private readonly Dictionary<Sheet, SheetViewState> _sheetViewStates = new();
     private string? _testPressedDevice;
     // タイマの実時間計時（テストモード中に DispatcherTimer で経過実時間を Tick へ流す）。
     private DispatcherTimer? _realtimeTimer;
