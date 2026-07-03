@@ -67,6 +67,9 @@
 ## アプリ全般
 - [x] **パッケージング・配布** — Inno Setup インストーラー（`installer/GuiEcad_Setup.iss`）で対応済み。詳細は [docs/packaging.md](packaging.md) §5。MSIX 化は保留のまま（§6 将来検討）。
 
+## テスト・検証基盤
+- [ ] **UI自動テスト（E2E）基盤の新設（保留）** — 実機確認の工数削減が目的。専用フレームワーク（WinAppDriver/FlaUI/Appium Windows Driver）はいずれも WinUI3 非対応・非推奨と調査済み。外部依存を増やさず、`guiecad-ui-automation` スキルの操作パターンを `tests/GuiEcad.UiTests`（xUnit・`System.Windows.Automation`）へ移植する方針。Win2D キャンバス描画は自動化の埒外（目視/スクショ検分は残る＝一部自動化）。**実装着手は殿判断で保留**（2026-07-03 調査のみ完了）。→ [docs-notes/e2e-ui-automation-investigation.md](../docs-notes/e2e-ui-automation-investigation.md)
+
 ---
 
 ## 完了済み（参照用）
