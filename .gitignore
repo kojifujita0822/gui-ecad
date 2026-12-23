@@ -64,3 +64,6 @@ publish/
 
 # インストーラー生成物（GitHub Releases で配布・git には含めない）
 installer/*.exe
+
+# 表題に顧客名を含むため追跡しない
+sample/sample.gcad
