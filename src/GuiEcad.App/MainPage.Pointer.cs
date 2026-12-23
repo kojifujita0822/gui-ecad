@@ -800,6 +800,8 @@ public sealed partial class MainPage
         FrameLabelBox.Visibility = Visibility.Visible;
         FrameLabelBox.Focus(FocusState.Programmatic);
         FrameLabelBox.SelectAll();
+        _frameEditorShownAt = Environment.TickCount64;
+        _frameFocusReclaims = 0;
     }
 
     private void CommitFrameLabel(bool accept)
@@ -828,7 +830,21 @@ public sealed partial class MainPage
 
     private void OnFrameLabelBoxLostFocus(object sender, RoutedEventArgs e)
     {
-        if (_editingFrame is not null) CommitFrameLabel(accept: true);
+        if (_editingFrame is null) return;
+        // WinUI3 既知バグ(#6179): PointerReleased 後にフレームワークが暗黙的にフォーカスを
+        // タブオーダー内の別要素へ移すことがある。編集開始直後の LostFocus はこの偽の委譲と
+        // みなし、確定せず非同期でフォーカスを取り戻す（移動中の割り込みではなく移動完了後の
+        // 新規 Focus 要求なので、フレームワークの再試行と競合しない）。奪い返しは2回まで。
+        if (Environment.TickCount64 - _frameEditorShownAt < 250 && _frameFocusReclaims < 2)
+        {
+            _frameFocusReclaims++;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_editingFrame is not null) FrameLabelBox.Focus(FocusState.Programmatic);
+            });
+            return;
+        }
+        CommitFrameLabel(accept: true);
     }
 
     private void ShowDeviceNameEditor(ElementInstance elem)

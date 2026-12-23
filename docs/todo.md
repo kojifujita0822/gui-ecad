@@ -28,7 +28,7 @@
 - [x] **ライト/ダークテーマ** — `App.xaml` の ThemeDictionaries ＋ `RequestedTheme` 切替。各パネルを階調化しステータスバーをアクセント帯に。表示メニュー「ダークモード」、設定を `MyDocuments\GuiEcad\ui-theme.txt` に保存・起動時復元。完了 2026-06-21（commit 2f72354）。
 - [x] **ヘルプ「使い方」・バージョン1.0.0・起動時空シート** — ヘルプに操作ガイド追加、バージョンを csproj 一元管理＋動的取得、起動時のサンプル回路を廃止。完了 2026-06-21（commit 8922829）。
 
-**既知の制限事項（2026-07-01・保留・殿承認済み。2026-07-03ラウンド9で再開検討したが再保留）**: 枠ラベルをダブルクリックで編集開始した直後に別操作（クリック等）を行うと、WinUI3側の既知バグ（[microsoft-ui-xaml Issue #6179](https://github.com/microsoft/microsoft-ui-xaml/issues/6179)、Microsoft側not planned）によりフォーカスが暗黙的に奪われ、まれに空ラベルのまま確定される場合がある。実用上の影響は限定的なため保留。`RootGrid.LosingFocus`での割り込み（`TryCancel`/`TrySetNewFocusedElement`）も実機検証したが、フレームワークが移動を強行し直す新たな副作用（キーボード配置モードの2回目以降のEnter配置が効かなくなる）が判明し再保留。詳細調査は [docs-notes/keyboard-input-fix-plan.md](../docs-notes/keyboard-input-fix-plan.md) ラウンド6〜9参照。
+**枠ラベル早期確定バグ（2026-07-01保留 → 2026-07-03解消済み）**: WinUI3既知バグ（[microsoft-ui-xaml Issue #6179](https://github.com/microsoft/microsoft-ui-xaml/issues/6179)）による枠ラベル編集の早期確定は、`OnFrameLabelBoxLostFocus` のデバウンス＋フォーカス奪い返し方式（編集開始250ms以内のLostFocusは確定せず非同期でフォーカス奪回、2回まで）で解消。実機ログで奪い返し成功・通常確定の回帰なしを確認済み。詳細は [docs/known-issues.md](known-issues.md) と [docs-notes/keyboard-input-fix-plan.md](../docs-notes/keyboard-input-fix-plan.md) ラウンド10参照。
 
 ## 操作機能（追加候補）
 （2026-06-21 調査: 以下はすべてコード実装済み。実機動作確認を行うこと）

@@ -145,6 +145,11 @@ public sealed partial class MainPage : Page
     private (double X, double Y) _frameCurMm;
     private GroupFrame? _selectedFrame;
     private GroupFrame? _editingFrame;
+    // 枠ラベル編集の早期確定バグ対策（WinUI3 既知バグ microsoft-ui-xaml#6179）:
+    // 編集開始直後の LostFocus はフレームワークの暗黙フォーカス移動由来とみなし、
+    // 確定せずフォーカスを奪い返す。時刻は Environment.TickCount64（ms）。
+    private long _frameEditorShownAt;
+    private int _frameFocusReclaims;
 
     // 作図ガイドの薄いグリッド表示
     private bool _showGrid;
